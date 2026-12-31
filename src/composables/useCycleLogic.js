@@ -1,115 +1,117 @@
 import { db } from '../db/database'
+import { normalizeDailyLog } from '../domain/habits'
+import { averageInterval, predictNextStart, cycleDuration, cycleEndBoundary } from '../domain/cycles'
+import { diffDays, todayStr, compareDates, dateRange } from '../utils/date'
 
 export function useCycleLogic() {
   /**
-   * Retorna a data prevista para o próximo ciclo.
-   * Se houver 3+ ciclos completos, calcula a média de duração (end_date - start_date).
-   * Caso contrário, usa average_cycle_length das configurações.
+   * Previsão do próximo ciclo: média dos intervalos entre inícios mais
+   * recentes (até 3 intervalos), com fallback para average_cycle_length.
+   * end_date (fim da menstruação) nunca é usado como duração do ciclo.
    */
   async function predictNextCycle() {
-    const allCycles = await db.cycles.orderBy('start_date').reverse().toArray()
-    const completedCycles = allCycles.filter(c => c.end_date).slice(0, 3)
-
-    let avgDuration
-
-    if (completedCycles.length >= 3) {
-      const totalDays = completedCycles.reduce((sum, c) => {
-        const diff = Math.abs(new Date(c.end_date) - new Date(c.start_date))
-        return sum + diff / (1000 * 60 * 60 * 24)
-      }, 0)
-      avgDuration = Math.round(totalDays / completedCycles.length)
-    } else {
-      const settings = await db.user_settings.get('config')
-      avgDuration = settings.average_cycle_length
-    }
-
-    const lastCycle = allCycles[0]
-    if (!lastCycle) return null
-
-    const predictedStart = new Date(lastCycle.start_date)
-    predictedStart.setDate(predictedStart.getDate() + avgDuration)
-    return predictedStart.toISOString().split('T')[0]
+    const cyclesAsc = await db.cycles.orderBy('start_date').toArray()
+    const settings = await db.user_settings.get('config')
+    const predicted = predictNextStart(cyclesAsc, settings?.average_cycle_length || 28)
+    return predicted
   }
 
   /**
-   * Retorna informações sobre o ciclo atual.
-   * Encontra o ciclo ativo (sem end_date) ou o mais recente.
+   * Informações do ciclo atual (o que contém hoje).
+   * Retorna null se nenhum ciclo contém hoje.
    */
   async function getCurrentCycleInfo() {
-    const allCycles = await db.cycles.orderBy('start_date').reverse().toArray()
-    const activeCycle = allCycles.find(c => !c.end_date)
-    const cycle = activeCycle || allCycles[0]
+    const cyclesAsc = await db.cycles.orderBy('start_date').toArray()
+    const today = todayStr()
+
+    let cycle = null
+    let nextCycle = null
+    for (let i = 0; i < cyclesAsc.length; i++) {
+      if (compareDates(cyclesAsc[i].start_date, today) <= 0) {
+        cycle = cyclesAsc[i]
+        nextCycle = cyclesAsc[i + 1] || null
+      } else {
+        break
+      }
+    }
     if (!cycle) return null
 
-    const today = new Date()
-    const start = new Date(cycle.start_date)
-    const dayOfCycle = Math.floor((today - start) / (1000 * 60 * 60 * 24)) + 1
+    const dayOfCycle = diffDays(cycle.start_date, today) + 1
 
     const settings = await db.user_settings.get('config')
-    const periodLength = settings.average_period_length
+    const periodLength = settings?.average_period_length || 5
 
     let status = 'unknown'
     if (dayOfCycle <= periodLength) {
       status = 'menstruating'
-    } else if (dayOfCycle <= 16) {
-      status = 'fertile'
     } else {
-      status = 'luteal'
+      status = 'mid'
     }
 
     let daysUntilNext = null
-    if (cycle.predicted_next_start) {
-      const nextStart = new Date(cycle.predicted_next_start)
-      daysUntilNext = Math.ceil((nextStart - today) / (1000 * 60 * 60 * 24))
+    if (nextCycle) {
+      daysUntilNext = diffDays(today, nextCycle.start_date)
+    } else if (cycle.predicted_next_start) {
+      daysUntilNext = diffDays(today, cycle.predicted_next_start)
     }
 
     return {
       cycleId: cycle.id,
       dayOfCycle,
       daysUntilNext,
-      status
+      status,
     }
   }
 
   /**
-   * Retorna array com todos os dias de um ciclo, incluindo humor e relação.
+   * Dias de um ciclo: do start até a véspera do próximo início
+   * (ou até hoje, no ciclo atual). Inclui hábitos normalizados.
+   * Ciclos antigos não geram dias até hoje.
    */
   async function getCycleDays(cycleId) {
+    const cyclesAsc = await db.cycles.orderBy('start_date').toArray()
+    const index = cyclesAsc.findIndex(c => c.id === cycleId)
+    if (index === -1) return []
+
+    const cycle = cyclesAsc[index]
+    const nextCycle = cyclesAsc[index + 1] || null
+
+    const today = todayStr()
+    const end = cycleEndBoundary(cycle, nextCycle, today)
+    if (!end || compareDates(end, cycle.start_date) < 0) return []
+
     const logs = await db.daily_logs
       .where('cycle_id')
       .equals(cycleId)
-      .sortBy('date')
-
-    const cycle = await db.cycles.get(cycleId)
-    if (!cycle) return []
-
-    const start = new Date(cycle.start_date)
-    // Vai até hoje mesmo se o ciclo foi fechado (autoCloseCycle)
-    // para não perder registros de humor/sintomas pós-menstruação
-    const end = new Date()
-
-    // Preenche todos os dias do ciclo, mesmo os sem registro
+      .toArray()
+    // Mapa com normalização defensiva (registros antigos não migrados)
+    const normalizedMap = new Map()
+    for (const raw of logs) {
+      const n = normalizeDailyLog(raw)
+      if (n) normalizedMap.set(n.date, n)
+    }
     const days = []
-    const current = new Date(start)
-    const logMap = new Map(logs.map(l => [l.date, l]))
-
-    while (current <= end) {
-      const dateStr = current.toISOString().split('T')[0]
-      const log = logMap.get(dateStr)
-      const dayNumber = Math.floor((current - start) / (1000 * 60 * 60 * 24)) + 1
-
+    for (const date of dateRange(cycle.start_date, end)) {
+      const log = normalizedMap.get(date) || null
       days.push({
-        date: dateStr,
-        dayNumber,
+        date,
+        dayNumber: diffDays(cycle.start_date, date) + 1,
+        log,
         mood: log ? log.mood : null,
-        had_sex: log ? log.had_sex : false,
         is_period_day: log ? !!log.is_period_day : false,
+        habits: log ? log.habits : null,
       })
-
-      current.setDate(current.getDate() + 1)
     }
 
     return days
+  }
+
+  /** Duração corrigida de cada ciclo (intervalo entre inícios), para gráfico. */
+  function cycleDurations(cyclesAsc) {
+    return cyclesAsc.map((cycle, i) => ({
+      cycle,
+      duration: cycleDuration(cycle, cyclesAsc[i + 1] || null),
+    })).filter(d => d.duration !== null)
   }
 
   /**
@@ -125,6 +127,7 @@ export function useCycleLogic() {
     predictNextCycle,
     getCurrentCycleInfo,
     getCycleDays,
-    getUpcomingPrediction
+    getUpcomingPrediction,
+    cycleDurations,
   }
 }

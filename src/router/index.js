@@ -14,6 +14,10 @@ const routes = [
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
+  // Volta à posição salva (voltar/avançar) ou rola para o topo ao trocar de rota
+  scrollBehavior(to, from, savedPosition) {
+    return savedPosition || { top: 0 }
+  },
 })
 
 const savedRoute = sessionStorage.getItem('redirect')

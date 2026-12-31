@@ -20,8 +20,8 @@ export default defineConfig({
         background_color: '#F8F6F2',
         display: 'standalone',
         orientation: 'portrait',
-        scope: '/mare-app/',
-        start_url: '/mare-app/',
+        scope: base,
+        start_url: base,
         icons: [
           {
             src: 'icons/icon-192.png',

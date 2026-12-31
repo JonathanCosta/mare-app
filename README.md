@@ -1,7 +1,7 @@
 
 ![Maré](public/logo-full.png)
 
-**Acompanhamento de ciclo menstrual com privacidade total.**
+**Acompanhamento de ciclo menstrual e hábitos com privacidade por padrão.**
 
 [![GitHub Pages Deploy](https://github.com/JonathanCosta/mare-app/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/JonathanCosta/mare-app/actions/workflows/deploy-pages.yml)
 [![version](https://img.shields.io/badge/version-0.1.0-blue.svg)](package.json)
@@ -15,9 +15,9 @@
 
 ## Sobre
 
-Maré é um Progressive Web App (PWA) para o acompanhamento diário do ciclo menstrual, sintomas físicos e humor. A filosofia central do projeto é a **privacidade absoluta**: dados sensíveis de saúde nunca transitam em servidores de terceiros. Todo o armazenamento de histórico e diário ocorre localmente no dispositivo.
+Maré é um Progressive Web App (PWA) para o acompanhamento diário do ciclo menstrual, humor e hábitos. A filosofia central do projeto é a **privacidade por padrão**: dados de ciclo, hábitos, humor e notas ficam armazenados localmente no dispositivo (IndexedDB). O único serviço em nuvem, opcional, atua como um "despertador cego" para notificações push e recebe apenas o token de inscrição push, as preferências de lembrete e a data do alerta de ciclo — sem dados de saúde, histórico ou notas.
 
-O único serviço em nuvem atua como um "despertador cego" para o disparo de notificações push — armazena apenas tokens criptográficos anônimos, sem qualquer associação a dados pessoais ou de ciclo menstrual.
+Na prática, o app funciona offline e nenhum registro do diário sai do aparelho. As notificações push são um recurso adicional, opcional e dependente de um Cloudflare Worker configurado.
 
 > 🌊 *O app transmite a sensação de um ambiente calmo e seguro. A navegação lembra o movimento da água: contínua, suave e orgânica.*
 
@@ -27,33 +27,46 @@ O único serviço em nuvem atua como um "despertador cego" para o disparo de not
 
 ### Calendário Inteligente
 - Grade mensal interativa com navegação por swipe
-- Dias de menstruação com cor coral sólida (`bg-coral-flow`)
-- Dias previstos com destaque suave (`bg-coral-mist`)
+- Dias de menstruação com gota vermelha e cor coral sólida (`bg-coral-flow`)
+- Dias previstos com contorno rosa tracejado (`bg-coral-mist`)
 - Emoji de humor exibido diretamente no calendário
-- Toque em qualquer dia para abrir resumo rápido (Bottom Sheet)
+- Legenda explicativa atrás do botão "i"
+- Toque em qualquer dia para abrir um resumo rápido (Bottom Sheet) com menstruação, humor, água, alimentação (kcal) e peso quando registrados
 
 ### Diário de Registros
-- Salvamento automático a cada interação
-- Chips "Relação Sexual", "Medicação" e "Estou menstruada" com toggle visual
-- Grade de humor com 5 níveis (Feliz, Disposta, Cansada, Triste, Irritada)
+- Salvamento automático a cada interação, com toast "Salvo na sua maré"
+- Flag "Estou menstruada" no topo do diário
+- Grade de humor com 6 níveis (Feliz, Disposta, Indiferente, Cansada, Triste, Irritada)
+- Seção "Hábitos do dia":
+  - Água com progresso em relação à meta (ml)
+  - Refeições com descrição e kcal, somando o total do dia
+  - Peso em kg (com meta opcional)
+  - Medicação, relação sexual, autocuidado e exercício com flag sim/não/não registrado e campo de observação
 - Campo de notas livre com salvamento automático ao sair do campo
 - Seletor de data para registrar dias passados
 
 ### Estatísticas e Gráficos
-- Gráfico de regularidade — duração dos ciclos ao longo do tempo
-- "Onda de Humor" — curva suave que mostra oscilações emocionais durante o ciclo
-- Filtros para visualizar últimos 3 ou 6 ciclos
+- Filtro para escolher últimos 3 ou 6 ciclos completos
+- Gráfico de duração dos ciclos, medida entre inícios consecutivos
+- "Hábitos no ciclo" — gráfico compacto por dia do ciclo (calorias, água, peso, exercício, autocuidado, medicação, relação sexual e humor), com média histórica dos últimos 3/6 ciclos completos e comparação opcional com o ciclo atual
+- Toque no gráfico seleciona o dia e exibe um painel fixo com média histórica, ciclo atual e dias registrados
+- Resumo por período (menstruação, meio do ciclo e pré-menstrual)
+- Dias sem registro não contam como zero
+- Estado vazio com orientação para registrar dados e entender quando a comparação passa a aparecer
 
-### Privacidade Total
-- 100% offline-first — dados salvos apenas no IndexedDB local
-- Nunca enviamos dados de ciclo para servidores
-- Notificações push opcionais via Worker "cego" (apenas tokens, sem dados de saúde)
-- Export e import de dados via JSON (você controla seu backup)
+### Privacidade por Padrão
+- Funciona offline — dados de ciclo, hábitos, humor e notas ficam no IndexedDB local
+- Ao Worker vão apenas token de inscrição push, preferências de lembrete e data do alerta de ciclo
+- Notificações push opcionais via Worker "cego" (dependem de um Worker configurado)
+- Export e import de dados via JSON, sem criptografia (você controla seu backup e onde guardá-lo)
 
 ### Configurações
-- Ajuste de duração média do ciclo e menstruação
-- Ativação de lembretes diários e alertas de ciclo
-- Backup completo: exportar e importar dados
+- **Aplicativo:** instalar a Maré, instruções para iOS/iPadOS e estado instalado
+- **Ciclo:** duração média do ciclo e da menstruação
+- **Hábitos:** meta de água e meta de peso opcional
+- **Notificações:** lembretes diários e alertas de ciclo opcionais (push via Worker configurado)
+- **Dados:** backup JSON v3 sem criptografia; importação aceita v1/v2/v3, migrando o humor antigo
+- **Sobre:** versão do app e link do autor
 
 ### PWA
 - Instalável na tela inicial (Add to Home Screen)
@@ -69,10 +82,10 @@ O único serviço em nuvem atua como um "despertador cego" para o disparo de not
 
 | Tela | Descrição |
 |------|-----------|
-| HomeView | Calendário mensal com indicadores de menstruação e humor |
-| LogView | Diário de registros com mood picker e auto-save |
-| StatsView | Gráficos de regularidade e onda de humor |
-| SettingsView | Configurações de ciclo, notificações e backup |
+| HomeView | Calendário mensal com indicadores de menstruação, previsão e humor |
+| LogView | Diário de registros com humor, hábitos do dia, notas e auto-save |
+| StatsView | Gráficos de duração dos ciclos e hábitos no ciclo |
+| SettingsView | Configurações de aplicativo, ciclo, hábitos, notificações, dados e sobre |
 | Bottom Sheet | Resumo rápido do dia ao tocar no calendário |
 
 ---
@@ -87,7 +100,7 @@ O único serviço em nuvem atua como um "despertador cego" para o disparo de not
 | Roteamento | vue-router | ^4.6 |
 | Banco local | Dexie.js (IndexedDB) | ^4.0 |
 | Gráficos | vue-chartjs + Chart.js | ^5.3 + ^4.4 |
-| Datas | date-fns | ^3.6 |
+| Datas | Utilitários próprios (`src/utils/date.js`) | — |
 | PWA | vite-plugin-pwa | ^1.3 |
 | Testes | Vitest + @vue/test-utils + jsdom | ^4.1 |
 | Notificações | Cloudflare Workers + D1 (SQLite) | — |
@@ -180,10 +193,12 @@ npm run preview
 mare-app/
 ├── src/
 │   ├── assets/               # CSS global (main.css)
-│   ├── components/           # BottomNav, CalendarGrid, BottomSheet, OnboardingModal
+│   ├── components/           # BottomNav, CalendarGrid, BottomSheet, OnboardingModal, HabitsSection, HabitToggleCard, InstallAppCard
 │   ├── composables/          # useDatabase, useCycleLogic, useBackup, usePushNotifications
 │   ├── db/                   # Instância Dexie.js + schema
+│   ├── domain/               # Regras puras: habits, cycles, cycleStats
 │   ├── router/               # Configuração Vue Router (4 rotas)
+│   ├── utils/                # date (utilitários de data próprios)
 │   ├── views/                # HomeView, LogView, StatsView, SettingsView
 │   ├── App.vue               # App Shell com transições fade-slide
 │   └── main.js               # Entry point
@@ -204,34 +219,44 @@ mare-app/
 ### HomeView — O Calendário
 - Cabeçalho dinâmico: exibe o dia do ciclo ou dias até a próxima menstruação
 - Grade mensal interativa via `CalendarGrid` com navegação swipe (horizontal > 50px)
-- Dias de menstruação atuais: fundo `bg-coral-flow`
-- Dias de menstruação previstos: borda tracejada
+- Dias de menstruação: gota vermelha e fundo `bg-coral-flow`
+- Dias previstos: contorno rosa tracejado
+- Legenda explicativa atrás do botão "i"
 - Dias com registro de humor: emoji do humor abaixo do número
-- Ao tocar num dia: `BottomSheet` abre com resumo da data e botão "Adicionar/Editar Registro"
-- Onboarding automático no primeiro uso
+- Ao tocar num dia: `BottomSheet` abre com resumo da data (menstruação, humor, água, kcal e peso quando registrados) e botão "Adicionar/Editar Registro"
+- Onboarding obrigatório no primeiro uso, com datas no formato dd/mm/aaaa
 
 ### LogView — Diário de Registros
 - Seletor de data no topo (aceita query param `?date=YYYY-MM-DD`)
-- Chips toggle: Relação Sexual, Medicação, Estou menstruada
-- Grade de humor com 5 níveis (😊 💪 😴 😢 😤)
-- Campo de notas (textarea) com auto-save no blur
-- Salvamento automático com feedback via toast "Salvo na sua maré"
+- Flag "Estou menstruada" no topo
+- Grade de humor com 6 níveis (😊 💪 😐 😴 😢 😤)
+- Seção "Hábitos do dia" (`HabitsSection` + `HabitToggleCard`): água com meta em ml, refeições com kcal, peso, e medicação/relação sexual/autocuidado/exercício com flag sim/não/não registrado e observação
+- Campo de notas (textarea) com salvamento automático ao sair do campo
+- Auto-save com debounce e feedback via toast "Salvo na sua maré"
 
 ### StatsView — Estatísticas (vue-chartjs)
-- Filtro "Últimos 3 ciclos" / "Últimos 6 ciclos"
-- **Gráfico de Barras** — Duração de cada ciclo completo
-- **Gráfico de Linhas (Onda de Humor)** — Oscilação emocional com `tension: 0.4` para curvas suaves
+- Filtro "Últimos 3 ciclos completos" / "Últimos 6 ciclos completos"
+- **Gráfico de Barras** — Duração dos ciclos medida entre inícios consecutivos
+- **"Hábitos no ciclo"** — Gráfico compacto por dia do ciclo com média histórica dos últimos 3/6 ciclos completos e comparação opcional com o ciclo atual; toque seleciona o dia exibido em um painel fixo
+- **Resumo por período** — média/percentual em menstruação, meio do ciclo e pré-menstrual
+- Ausência de registro não conta como zero; estado vazio orienta o registro
 
 ### SettingsView — Configurações
+- **Aplicativo:** instalar a Maré, instruções para iOS/iPadOS e estado instalado
 - **Ciclo:** Duração média do ciclo (21–45) e menstruação (2–10)
-- **Notificações:** Toggle para lembrete diário e alerta de ciclo
-- **Dados:** Exportar (JSON via Blob download) e Importar (file input)
+- **Hábitos:** Meta de água (ml) e meta de peso (kg, opcional)
+- **Notificações:** Toggle para lembrete diário e alerta de ciclo (push opcional, depende do Worker configurado)
+- **Dados:** Exportar backup JSON v3 sem criptografia e Importar (aceita v1/v2/v3, migrando humor de v1/v2)
+- **Sobre:** Versão do app e link do autor
 
 ### Componentes Compartilhados
 - **`BottomNav.vue`** — Navegação inferior fixa com 4 ícones (calendário, lápis, gráfico, engrenagem)
 - **`CalendarGrid.vue`** — Grade `grid-cols-7` com swipe, 42 células, dias fantasma opacos
 - **`BottomSheet.vue`** — Modal inferior com transição slide-up e overlay semi-transparente
 - **`OnboardingModal.vue`** — Tela de boas-vindas no primeiro uso
+- **`HabitsSection.vue`** — Seção "Hábitos do dia" do Diário (água, alimentação, peso e flags)
+- **`HabitToggleCard.vue`** — Cartão de hábito com flag sim/não/não registrado e observação
+- **`InstallAppCard.vue`** — Seção Aplicativo em Configurações, com instalação e instruções iOS
 
 ---
 
@@ -261,21 +286,32 @@ mare-app/
 
 ## Testes
 
-O projeto utiliza **Vitest** com jsdom e `@vue/test-utils`. São **7 arquivos de teste** (63 testes):
+O projeto utiliza **Vitest** com jsdom e `@vue/test-utils`. São **16 arquivos de teste** (183 testes):
 
 ```
 src/
 ├── components/__tests__/
 │   ├── CalendarGrid.spec.js
+│   ├── HabitsSection.spec.js
+│   ├── InstallAppCard.spec.js
 │   └── OnboardingModal.spec.js
 ├── composables/__tests__/
+│   ├── useBackup.spec.js
 │   ├── useCycleLogic.spec.js
 │   └── useDatabase.spec.js
 ├── db/__tests__/
-│   └── database.spec.js
+│   ├── database.spec.js
+│   └── databaseUpgrade.spec.js
+├── domain/__tests__/
+│   ├── cycleStats.spec.js
+│   ├── cycles.spec.js
+│   └── habits.spec.js
+├── utils/__tests__/
+│   └── date.spec.js
 └── views/__tests__/
     ├── HomeView.spec.js
-    └── LogView.spec.js
+    ├── LogView.spec.js
+    └── StatsView.spec.js
 ```
 
 ```bash
@@ -287,9 +323,9 @@ npx vitest run --coverage  # com relatório de cobertura
 
 ## Cloudflare Worker (Notificações Push)
 
-O Worker é o único componente em nuvem do Maré. Ele opera como um **despertador cego**: não armazena dados de ciclo, humor, sintomas ou qualquer informação de saúde. Mantém apenas tokens de inscrição push anônimos para disparar lembretes.
+O Worker é o único componente em nuvem do Maré. Ele opera como um **despertador cego**: não armazena dados de ciclo, hábitos, humor, notas ou qualquer informação de saúde. Mantém apenas tokens de inscrição push, preferências de lembrete e a data do alerta de ciclo.
 
-> O app funciona 100% offline mesmo se o Worker estiver indisponível. Notificações push são um adicional não crítico.
+> O app funciona offline mesmo se o Worker estiver indisponível. Notificações push são opcionais, um adicional não crítico, e dependem de um Worker configurado.
 
 ### Rotas
 
@@ -372,26 +408,27 @@ Nenhuma variável é obrigatória para o funcionamento offline do app. Sem elas,
 
 ## Privacidade e Segurança
 
-**Maré é offline-first por construção.** Seus dados de ciclo menstrual, humor, sintomas e notas pessoais nunca saem do seu dispositivo.
+**Maré é offline-first por construção.** Dados de ciclo menstrual, hábitos, humor e notas pessoais ficam armazenados no seu dispositivo. Apenas o recurso opcional de notificações push envia dados limitados ao Worker: token de inscrição, preferências de lembrete e data do alerta de ciclo.
 
 ### Seus Dados
 
 | O que | Onde fica | Sai do dispositivo? |
 |-------|-----------|---------------------|
 | Datas de início e fim do ciclo | IndexedDB (Dexie.js) local | ❌ Não |
-| Humor, sintomas, relação sexual, medicação | IndexedDB (Dexie.js) local | ❌ Não |
+| Humor, hábitos (água, alimentação, peso, exercício, autocuidado, medicação e relação sexual) | IndexedDB (Dexie.js) local | ❌ Não |
 | Notas do diário | IndexedDB (Dexie.js) local | ❌ Não |
-| Configurações de ciclo | IndexedDB (Dexie.js) local | ❌ Não |
-| Preferência de notificação (booleano) | IndexedDB + Worker | ✅ Sim — apenas o valor |
-| Token de inscrição push | Worker Cloudflare D1 | ✅ Sim — apenas endpoint criptográfico |
+| Configurações de ciclo e metas de hábitos | IndexedDB (Dexie.js) local | ❌ Não |
+| Preferências de lembrete (booleanos) | IndexedDB + Worker | ✅ Sim — apenas o valor |
+| Data do alerta de ciclo | IndexedDB + Worker | ✅ Sim — apenas a data prevista |
+| Token de inscrição push | Worker Cloudflare D1 | ✅ Sim — apenas endpoint e chaves de cifra |
 
 ### Infraestrutura
 
-O único componente em nuvem é um **Worker Cloudflare** especializado em notificações push. Ele opera de forma **"cega"**: não sabe seu nome, e-mail ou qualquer dado de saúde. O banco D1 armazena apenas:
+O único componente em nuvem é um **Worker Cloudflare** especializado em notificações push, usado apenas se o push opcional estiver ativado. Ele opera de forma **"cega"**: não recebe seu nome, e-mail, registros do diário ou dados de saúde. O banco D1 armazena apenas:
 
 - O endpoint fornecido pelo serviço de push do seu navegador (FCM/Apple/Mozilla)
 - As chaves criptográficas necessárias para cifrar a notificação (p256dh, auth)
-- Duas preferências booleanas/data: `daily_reminder` e `next_cycle_alert_date`
+- As preferências `daily_reminder` e `next_cycle_alert_date` (booleano e data do alerta)
 
 Nenhuma dessas informações permite identificar quem você é ou reconstruir seu ciclo menstrual. O banco D1 não possui acesso externo — somente o próprio Worker pode consultá-lo.
 
@@ -409,7 +446,7 @@ Nenhuma dessas informações permite identificar quem você é ou reconstruir se
 
 ### Transparência
 
-- **Criptografia local:** O IndexedDB não é criptografado pelo app — é protegido pelo sandbox do navegador. Considere ativar criptografia em nível de SO no seu dispositivo.
+- **Criptografia local:** O IndexedDB não é criptografado pelo app — é protegido pelo sandbox do navegador. O backup exportado também é um JSON sem criptografia. Considere ativar criptografia em nível de SO no seu dispositivo e guardar o backup em local seguro.
 - **Metadados Cloudflare:** Embora o Worker não armazene dados pessoais, a Cloudflare tem acesso a metadados de conexão. Consulte a [política de privacidade da Cloudflare](https://www.cloudflare.com/privacypolicy/).
 - **Código aberto:** Você pode auditar cada camada de segurança no [repositório](https://github.com/JonathanCosta/mare-app).
 
@@ -474,8 +511,8 @@ Contribuições são bem-vindas! Siga os passos abaixo:
 ### Revisão de Segurança
 
 Todo código que lida com dados de ciclo passa por revisão obrigatória:
-- Dados de saúde nunca são enviados para servidores
-- Notificações push usam Worker anônimo (apenas tokens)
+- Dados de ciclo, hábitos, humor e notas permanecem no aparelho; ao Worker vão apenas token push, preferências de lembrete e data do alerta de ciclo
+- Notificações push usam Worker anônimo e são opcionais
 - `console.log` não expõe dados sensíveis
 - Backup requer ação explícita da usuária
 

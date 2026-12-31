@@ -32,8 +32,9 @@ const monthNames = [
 ]
 
 const moodEmojis = {
-  5: '😊',
-  4: '💪',
+  6: '😊',
+  5: '💪',
+  4: '😐',
   3: '😴',
   2: '😢',
   1: '😤',
@@ -191,7 +192,16 @@ function navigate(direction) {
         ]"
       >
         <span class="text-sm font-medium leading-tight">{{ cell.dayNumber }}</span>
-        <span v-if="cell.isPeriodDay" class="text-[10px] leading-tight">💧</span>
+        <svg
+          v-if="cell.isPeriodDay"
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          role="img"
+          aria-label="Menstruação"
+          class="w-2.5 h-2.5 leading-none text-red-600"
+        >
+          <path fill="currentColor" d="M12 2.5c-3.3 4.4-6.5 8-6.5 12a6.5 6.5 0 0 0 13 0c0-4-3.2-7.6-6.5-12z" />
+        </svg>
         <span v-else-if="cell.mood" class="text-xs leading-tight mt-0.5">{{ moodEmojis[cell.mood] || '' }}</span>
       </div>
     </div>

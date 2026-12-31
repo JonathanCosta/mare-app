@@ -19,7 +19,7 @@ describe('CalendarGrid.vue — Correção 5: Indicadores visuais', () => {
     expect(dayHeaders.length).toBeGreaterThanOrEqual(7)
   })
 
-  it('exibe 💧 em dias de menstruação (isPeriodDay)', () => {
+  it('exibe gota SVG acessível em dias de menstruação, sem emoji de água', () => {
     const wrapper = mount(CalendarGrid, {
       props: {
         ...defaultProps,
@@ -27,9 +27,12 @@ describe('CalendarGrid.vue — Correção 5: Indicadores visuais', () => {
       },
     })
 
-    // Procura células que tenham 💧
-    const waterDrops = wrapper.findAll('span').filter(w => w.text().includes('💧'))
-    expect(waterDrops.length).toBe(2)
+    expect(wrapper.text()).not.toContain('💧')
+    const drops = wrapper.findAll('svg[role="img"][aria-label="Menstruação"]')
+    expect(drops.length).toBe(2)
+    drops.forEach(drop => {
+      expect(drop.find('path').attributes('fill')).toBe('currentColor')
+    })
   })
 
   it('aplica classe border-dashed em dias previstos (predicted)', () => {
@@ -68,13 +71,27 @@ describe('CalendarGrid.vue — Correção 5: Indicadores visuais', () => {
       props: {
         ...defaultProps,
         registeredDays: [
-          { date: '2025-01-10', mood: 5, is_period_day: false },
+          { date: '2025-01-10', mood: 6, is_period_day: false },
         ],
       },
     })
 
-    // Deve mostrar o emoji 😊 para mood 5
+    // Deve mostrar o emoji 😊 para mood 6 (Feliz) na escala 1–6
     const emoji = wrapper.findAll('span').filter(w => w.text().includes('😊'))
+    expect(emoji.length).toBeGreaterThanOrEqual(1)
+  })
+
+  it('exibe emoji 😐 para mood 4 (Indiferente, novo na escala 1–6)', () => {
+    const wrapper = mount(CalendarGrid, {
+      props: {
+        ...defaultProps,
+        registeredDays: [
+          { date: '2025-01-10', mood: 4, is_period_day: false },
+        ],
+      },
+    })
+
+    const emoji = wrapper.findAll('span').filter(w => w.text().includes('😐'))
     expect(emoji.length).toBeGreaterThanOrEqual(1)
   })
 

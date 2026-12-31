@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { mount, flushPromises } from '@vue/test-utils'
 import { nextTick } from 'vue'
 
 // Mocks
@@ -290,5 +290,49 @@ describe('HomeView — Lógica puras (Correção 1 e 3)', () => {
     }
 
     expect(message).toBe('Menstruação prevista para hoje')
+  })
+})
+
+describe('HomeView.vue — legenda do calendário atrás do botão "i"', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  async function mountWithCycle() {
+    mockGetSettings.mockResolvedValue({ onboarding_complete: true, average_cycle_length: 28, average_period_length: 5 })
+    mockGetCycles.mockResolvedValue([{ id: 1, start_date: '2025-01-01', predicted_next_start: '2025-01-29' }])
+    mockGetCurrentCycleInfo.mockResolvedValue({ cycleId: 1, dayOfCycle: 15, daysUntilNext: 13, status: 'luteal' })
+    mockGetCycleDays.mockResolvedValue([
+      { date: '2025-01-10', dayNumber: 10, mood: 4, is_period_day: true },
+    ])
+    mockFindActiveCycle.mockResolvedValue(null)
+    const wrapper = mount(HomeView)
+    await flushPromises()
+    await nextTick()
+    return wrapper
+  }
+
+  it('painel de legenda começa fechado e abre/fecha via botão acessível', async () => {
+    const wrapper = await mountWithCycle()
+
+    const button = wrapper.find('button[aria-label="Informações do calendário"]')
+    expect(button.exists()).toBe(true)
+    expect(button.attributes('aria-expanded')).toBe('false')
+    expect(wrapper.text()).not.toContain('Gota vermelha')
+
+    await button.trigger('click')
+    await nextTick()
+    await nextTick()
+
+    expect(button.attributes('aria-expanded')).toBe('true')
+    expect(wrapper.text()).toContain('Gota vermelha')
+    expect(wrapper.text()).toContain('Contorno rosa tracejado')
+    expect(wrapper.text()).toContain('Maré calma')
+
+    await button.trigger('click')
+    await nextTick()
+    await nextTick()
+    expect(button.attributes('aria-expanded')).toBe('false')
+    expect(wrapper.text()).not.toContain('Gota vermelha')
   })
 })

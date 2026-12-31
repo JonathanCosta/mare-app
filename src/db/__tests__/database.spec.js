@@ -19,7 +19,13 @@ class MockDexie {
   version(v) {
     return {
       stores: (schema) => {
-        mockVersionStores.push({ version: v, schema })
+        const entry = { version: v, schema }
+        mockVersionStores.push(entry)
+        return {
+          upgrade: (fn) => {
+            entry.upgrade = fn
+          },
+        }
       },
     }
   }
@@ -54,6 +60,15 @@ describe('database.js — Schema e populate (Correção 1)', () => {
     expect(v2.schema.daily_logs).toContain('is_period_day')
   })
 
+  it('versão 3 registra upgrade de normalização (hábitos)', async () => {
+    await import('../database')
+    const v3 = mockVersionStores.find(v => v.version === 3)
+    expect(v3).toBeDefined()
+    expect(v3.schema.daily_logs).toContain('is_period_day')
+    expect(v3.schema.daily_logs).toContain('cycle_id')
+    expect(typeof v3.upgrade).toBe('function')
+  })
+
   it('populate registra handler e onboarding_complete está no objeto de configuração inicial', async () => {
     await import('../database')
 
@@ -71,6 +86,8 @@ describe('database.js — Schema e populate (Correção 1)', () => {
       average_period_length: 5,
       push_enabled: false,
       onboarding_complete: false,
+      water_goal_ml: 2000,
+      weight_goal_kg: null,
     })
   })
 

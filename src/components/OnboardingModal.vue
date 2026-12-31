@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useDatabase } from '../composables/useDatabase'
+import { todayStr, addDays, parseBrDate, maskBrDate } from '../utils/date'
 
 const props = defineProps({
   show: Boolean,
@@ -10,7 +11,7 @@ const emit = defineEmits(['close', 'complete'])
 
 const { updateSettings, addCycle, saveLog } = useDatabase()
 
-const today = new Date().toISOString().split('T')[0]
+const today = todayStr()
 
 const form = ref({
   average_cycle_length: 28,
@@ -19,9 +20,29 @@ const form = ref({
   end_date: '',
 })
 
+// Campos exibem dd/mm/aaaa; o formulário guarda ISO (YYYY-MM-DD)
+const startInput = ref('')
+const endInput = ref('')
+
 const saving = ref(false)
 
-const endDateMin = computed(() => form.value.start_date || today)
+const isoStart = computed(() => parseBrDate(startInput.value))
+const isoEnd = computed(() => parseBrDate(endInput.value))
+
+const startError = computed(() => {
+  if (!startInput.value) return ''
+  if (!isoStart.value) return startInput.value.replace(/\D/g, '').length < 8 ? 'Use o formato dd/mm/aaaa' : 'Data inválida'
+  if (isoStart.value > today) return 'A data não pode ser no futuro'
+  return ''
+})
+
+const endError = computed(() => {
+  if (!endInput.value) return ''
+  if (!isoEnd.value) return endInput.value.replace(/\D/g, '').length < 8 ? 'Use o formato dd/mm/aaaa' : 'Data inválida'
+  if (isoEnd.value > today) return 'A data não pode ser no futuro'
+  if (isoStart.value && isoEnd.value < isoStart.value) return 'A data de fim deve ser igual ou posterior ao início'
+  return ''
+})
 
 const canSave = computed(() => {
   return (
@@ -29,16 +50,31 @@ const canSave = computed(() => {
     form.value.average_cycle_length <= 45 &&
     form.value.average_period_length >= 2 &&
     form.value.average_period_length <= 10 &&
-    form.value.start_date &&
-    form.value.end_date &&
-    form.value.end_date >= form.value.start_date
+    isoStart.value !== null &&
+    isoEnd.value !== null &&
+    isoStart.value <= today &&
+    isoEnd.value <= today &&
+    isoEnd.value >= isoStart.value
   )
 })
+
+function maskStart(e) {
+  startInput.value = maskBrDate(e.target.value)
+  e.target.value = startInput.value
+}
+
+function maskEnd(e) {
+  endInput.value = maskBrDate(e.target.value)
+  e.target.value = endInput.value
+}
 
 async function handleSave() {
   if (!canSave.value) return
   saving.value = true
   try {
+    form.value.start_date = isoStart.value
+    form.value.end_date = isoEnd.value
+
     await updateSettings({
       average_cycle_length: form.value.average_cycle_length,
       average_period_length: form.value.average_period_length,
@@ -48,22 +84,14 @@ async function handleSave() {
 
     const cycleId = await addCycle(form.value.start_date)
 
-    const start = new Date(form.value.start_date + 'T12:00:00')
-    const end = new Date(form.value.end_date + 'T12:00:00')
-    const current = new Date(start)
-
-    while (current <= end) {
-      const dateStr = current.toISOString().split('T')[0]
+    for (let date = form.value.start_date; date <= form.value.end_date; date = addDays(date, 1)) {
       await saveLog({
-        date: dateStr,
+        date,
         cycle_id: cycleId,
-        had_sex: false,
-        took_medication: false,
         is_period_day: true,
         mood: null,
         notes: '',
       })
-      current.setDate(current.getDate() + 1)
     }
 
     emit('complete')
@@ -118,22 +146,29 @@ async function handleSave() {
               <div>
                 <label class="block text-sm font-medium text-ocean-deep/70 mb-1">Início da última menstruação</label>
                 <input
-                  v-model="form.start_date"
-                  type="date"
-                  :max="today"
+                  :value="startInput"
+                  @input="maskStart"
+                  type="text"
+                  inputmode="numeric"
+                  placeholder="dd/mm/aaaa"
+                  autocomplete="off"
                   class="w-full p-4 rounded-xl bg-white border border-ocean-deep/10 text-lg text-ocean-deep focus:outline-none focus:ring-2 focus:ring-aqua-calm/30"
                 />
+                <p v-if="startError" class="text-xs text-coral-flow mt-1" role="alert">{{ startError }}</p>
               </div>
 
               <div>
                 <label class="block text-sm font-medium text-ocean-deep/70 mb-1">Fim da última menstruação</label>
                 <input
-                  v-model="form.end_date"
-                  type="date"
-                  :min="endDateMin"
-                  :max="today"
+                  :value="endInput"
+                  @input="maskEnd"
+                  type="text"
+                  inputmode="numeric"
+                  placeholder="dd/mm/aaaa"
+                  autocomplete="off"
                   class="w-full p-4 rounded-xl bg-white border border-ocean-deep/10 text-lg text-ocean-deep focus:outline-none focus:ring-2 focus:ring-aqua-calm/30"
                 />
+                <p v-if="endError" class="text-xs text-coral-flow mt-1" role="alert">{{ endError }}</p>
               </div>
             </div>
 
