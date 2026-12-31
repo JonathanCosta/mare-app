@@ -4,11 +4,13 @@ import BottomNav from './components/BottomNav.vue'
 
 <template>
   <div class="min-h-screen bg-sand-light">
-    <router-view v-slot="{ Component }">
-      <Transition name="fade-slide" mode="out-in">
-        <component :is="Component" />
-      </Transition>
-    </router-view>
+    <div class="max-w-[720px] mx-auto w-full">
+      <router-view v-slot="{ Component }">
+        <Transition name="fade-slide" mode="out-in">
+          <component :is="Component" />
+        </Transition>
+      </router-view>
+    </div>
     <BottomNav />
   </div>
 </template>

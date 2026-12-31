@@ -7,21 +7,21 @@ const route = useRoute()
 const isActive = (name) => computed(() => route.name === name)
 
 const tabs = [
-  { name: 'home', path: '/', label: 'Home' },
+  { name: 'home', path: '/', label: 'Início' },
   { name: 'log', path: '/log', label: 'Diário' },
-  { name: 'stats', path: '/stats', label: 'Stats' },
-  { name: 'settings', path: '/settings', label: 'Ajustes' },
+  { name: 'stats', path: '/stats', label: 'Estatísticas' },
+  { name: 'settings', path: '/settings', label: 'Configurações' },
 ]
 </script>
 
 <template>
-  <nav class="fixed bottom-0 left-0 right-0 bg-sand-light/95 backdrop-blur-sm border-t border-ocean-deep/10 rounded-t-3xl px-4 py-2 safe-area-bottom">
-    <div class="flex justify-around items-center max-w-lg mx-auto">
+  <nav class="fixed bottom-0 left-0 right-0 bg-sand-light/95 backdrop-blur-sm border-t border-ocean-deep/10 rounded-t-3xl px-2 py-2 safe-area-bottom">
+    <div class="flex justify-around items-center max-w-[720px] mx-auto">
       <router-link
         v-for="tab in tabs"
         :key="tab.name"
         :to="tab.path"
-        class="flex flex-col items-center gap-1 px-3 py-2 transition-colors duration-200"
+        class="flex flex-col items-center gap-1 px-2 py-2 whitespace-nowrap transition-colors duration-200"
         :class="isActive(tab.name).value ? 'text-aqua-calm' : 'text-ocean-deep/40'"
       >
         <!-- Home / Calendário -->

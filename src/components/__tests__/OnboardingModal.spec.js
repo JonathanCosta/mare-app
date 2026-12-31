@@ -76,21 +76,21 @@ describe('OnboardingModal.vue — Correção 1: Onboarding', () => {
     expect(comecarBtn.attributes('disabled')).toBeDefined()
   })
 
-  it('canSave é true quando todos os campos obrigatórios são preenchidos', async () => {
+  it('canSave é true quando todos os campos obrigatórios são preenchidos (dd/mm/aaaa)', async () => {
     const wrapper = createWrapper()
 
     // Encontra inputs
     const numberInputs = wrapper.findAll('input[type="number"]')
     expect(numberInputs.length).toBe(2)
 
-    const dateInputs = wrapper.findAll('input[type="date"]')
+    const dateInputs = wrapper.findAll('input[placeholder="dd/mm/aaaa"]')
     expect(dateInputs.length).toBe(2)
 
     // Preenche os campos
     await numberInputs[0].setValue(28)
     await numberInputs[1].setValue(5)
-    await dateInputs[0].setValue('2025-01-01')
-    await dateInputs[1].setValue('2025-01-05')
+    await dateInputs[0].setValue('01/02/2025')
+    await dateInputs[1].setValue('05/02/2025')
 
     await nextTick()
     await nextTick()
@@ -98,6 +98,50 @@ describe('OnboardingModal.vue — Correção 1: Onboarding', () => {
     const allButtons = wrapper.findAll('button')
     const comecarBtn = allButtons[allButtons.length - 1]
     expect(comecarBtn.attributes('disabled')).toBeUndefined()
+  })
+
+  it('não habilita salvar com data inválida e mostra erro curto', async () => {
+    const wrapper = createWrapper()
+
+    const numberInputs = wrapper.findAll('input[type="number"]')
+    await numberInputs[0].setValue(28)
+    await numberInputs[1].setValue(5)
+
+    const dateInputs = wrapper.findAll('input[placeholder="dd/mm/aaaa"]')
+    await dateInputs[0].setValue('31/02/2025') // 31 de fevereiro não existe
+    await dateInputs[1].setValue('05/03/2025')
+
+    await nextTick()
+    await nextTick()
+
+    expect(wrapper.text()).toContain('Data inválida')
+    const comecarBtn = wrapper.findAll('button')[wrapper.findAll('button').length - 1]
+    expect(comecarBtn.attributes('disabled')).toBeDefined()
+  })
+
+  it('não habilita salvar com data futura', async () => {
+    const wrapper = createWrapper()
+    const dateInputs = wrapper.findAll('input[placeholder="dd/mm/aaaa"]')
+    await dateInputs[0].setValue('01/01/2099')
+    await nextTick()
+    expect(wrapper.text()).toContain('A data não pode ser no futuro')
+  })
+
+  it('mostra erro de formato para entrada incompleta', async () => {
+    const wrapper = createWrapper()
+    const dateInputs = wrapper.findAll('input[placeholder="dd/mm/aaaa"]')
+    await dateInputs[0].setValue('01/02')
+    await nextTick()
+    expect(wrapper.text()).toContain('Use o formato dd/mm/aaaa')
+  })
+
+  it('fim antes do início não habilita salvar', async () => {
+    const wrapper = createWrapper()
+    const dateInputs = wrapper.findAll('input[placeholder="dd/mm/aaaa"]')
+    await dateInputs[0].setValue('05/02/2025')
+    await dateInputs[1].setValue('01/02/2025')
+    await nextTick()
+    expect(wrapper.text()).toContain('A data de fim deve ser igual ou posterior ao início')
   })
 
   it('handleSave chama updateSettings, addCycle e saveLog para cada dia', async () => {
@@ -111,9 +155,9 @@ describe('OnboardingModal.vue — Correção 1: Onboarding', () => {
     await numberInputs[0].setValue(28)
     await numberInputs[1].setValue(5)
 
-    const dateInputs = wrapper.findAll('input[type="date"]')
-    await dateInputs[0].setValue('2025-02-01')
-    await dateInputs[1].setValue('2025-02-05')
+    const dateInputs = wrapper.findAll('input[placeholder="dd/mm/aaaa"]')
+    await dateInputs[0].setValue('01/02/2025')
+    await dateInputs[1].setValue('05/02/2025')
 
     await nextTick()
     await nextTick()
@@ -143,8 +187,6 @@ describe('OnboardingModal.vue — Correção 1: Onboarding', () => {
     expect(mockSaveLog).toHaveBeenCalledWith({
       date: '2025-02-01',
       cycle_id: 1,
-      had_sex: false,
-      took_medication: false,
       is_period_day: true,
       mood: null,
       notes: '',
@@ -152,8 +194,6 @@ describe('OnboardingModal.vue — Correção 1: Onboarding', () => {
     expect(mockSaveLog).toHaveBeenCalledWith({
       date: '2025-02-05',
       cycle_id: 1,
-      had_sex: false,
-      took_medication: false,
       is_period_day: true,
       mood: null,
       notes: '',
@@ -167,9 +207,9 @@ describe('OnboardingModal.vue — Correção 1: Onboarding', () => {
     await numberInputs[0].setValue(28)
     await numberInputs[1].setValue(5)
 
-    const dateInputs = wrapper.findAll('input[type="date"]')
-    await dateInputs[0].setValue('2025-03-01')
-    await dateInputs[1].setValue('2025-03-01')
+    const dateInputs = wrapper.findAll('input[placeholder="dd/mm/aaaa"]')
+    await dateInputs[0].setValue('01/03/2025')
+    await dateInputs[1].setValue('01/03/2025')
 
     await nextTick()
     await nextTick()
@@ -191,9 +231,9 @@ describe('OnboardingModal.vue — Correção 1: Onboarding', () => {
     await numberInputs[0].setValue(28)
     await numberInputs[1].setValue(5)
 
-    const dateInputs = wrapper.findAll('input[type="date"]')
-    await dateInputs[0].setValue('2025-04-01')
-    await dateInputs[1].setValue('2025-04-03')
+    const dateInputs = wrapper.findAll('input[placeholder="dd/mm/aaaa"]')
+    await dateInputs[0].setValue('01/04/2025')
+    await dateInputs[1].setValue('03/04/2025')
 
     await nextTick()
     await nextTick()

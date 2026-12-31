@@ -6,6 +6,7 @@ import { useCycleLogic } from '../composables/useCycleLogic'
 import CalendarGrid from '../components/CalendarGrid.vue'
 import BottomSheet from '../components/BottomSheet.vue'
 import OnboardingModal from '../components/OnboardingModal.vue'
+import { todayStr, addDays } from '../utils/date'
 
 const router = useRouter()
 const { getSettings, getCycles, autoCloseCycle, findActiveCycle } = useDatabase()
@@ -14,7 +15,7 @@ const { getCurrentCycleInfo, getCycleDays } = useCycleLogic()
 const loading = ref(true)
 const year = ref(new Date().getFullYear())
 const month = ref(new Date().getMonth())
-const today = ref(new Date().toISOString().split('T')[0])
+const today = ref(todayStr())
 
 const currentCycle = ref(null)
 const cycleDaysData = ref([])
@@ -39,20 +40,24 @@ const monthNames = [
 ]
 
 const moodNames = {
-  5: 'Feliz',
-  4: 'Disposta',
+  6: 'Feliz',
+  5: 'Disposta',
+  4: 'Indiferente',
   3: 'Cansada',
   2: 'Triste',
   1: 'Irritada',
 }
 
 const moodEmojis = {
-  5: '😊',
-  4: '💪',
+  6: '😊',
+  5: '💪',
+  4: '😐',
   3: '😴',
   2: '😢',
   1: '😤',
 }
+
+const showCalendarInfo = ref(false)
 
 const headerMessage = computed(() => {
   if (loading.value) return ''
@@ -72,8 +77,20 @@ const headerMessage = computed(() => {
 
 const registeredDays = computed(() => {
   return cycleDaysData.value
-    .filter(d => d.mood !== null || d.is_period_day)
+    .filter(d => d.log)
     .map(d => ({ date: d.date, mood: d.mood, is_period_day: d.is_period_day }))
+})
+
+const selectedDayHabits = computed(() => {
+  const habits = selectedDayData.value?.log?.habits
+  if (!habits) return []
+  const items = []
+  if (habits.water_ml !== null) items.push(`Água: ${habits.water_ml} ml`)
+  if (Array.isArray(habits.meals)) {
+    items.push(`Alimentação: ${habits.meals.reduce((sum, meal) => sum + meal.kcal, 0)} kcal`)
+  }
+  if (habits.weight_kg !== null) items.push(`Peso: ${habits.weight_kg} kg`)
+  return items
 })
 
 const periodDays = computed(() => {
@@ -85,15 +102,11 @@ const periodDays = computed(() => {
 const predictedDays = computed(() => {
   if (!settingsData.value || !latestCycleData.value?.predicted_next_start) return []
 
-  const start = new Date(latestCycleData.value.predicted_next_start + 'T12:00:00')
+  const start = latestCycleData.value.predicted_next_start
   const days = []
-
   for (let i = 0; i < settingsData.value.average_period_length; i++) {
-    const d = new Date(start)
-    d.setDate(d.getDate() + i)
-    days.push(d.toISOString().split('T')[0])
+    days.push(addDays(start, i))
   }
-
   return days
 })
 
@@ -248,6 +261,26 @@ function startFirstLog() {
       v-else
       class="bg-white/50 rounded-2xl p-4 shadow-sm"
     >
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-sm font-medium text-ocean-deep/50 uppercase tracking-wider">Calendário</h2>
+        <button
+          type="button"
+          @click="showCalendarInfo = !showCalendarInfo"
+          :aria-expanded="showCalendarInfo ? 'true' : 'false'"
+          aria-label="Informações do calendário"
+          class="w-7 h-7 rounded-full border border-ocean-deep/20 text-ocean-deep/60 text-xs font-semibold flex items-center justify-center hover:bg-white"
+        >i</button>
+      </div>
+
+      <div v-if="showCalendarInfo" class="mb-3 space-y-1">
+        <p class="text-xs text-ocean-deep/60">
+          Gota vermelha = dia de menstruação registrado. Contorno rosa tracejado = previsão da próxima menstruação.
+        </p>
+        <p class="text-xs text-ocean-deep/60">
+          Emoji = humor registrado naquele dia. “Maré calma” significa que você está fora do período menstrual e longe da previsão, mostrando o dia atual do ciclo.
+        </p>
+      </div>
+
       <CalendarGrid
         :year="year"
         :month="month"
@@ -283,7 +316,15 @@ function startFirstLog() {
           </div>
 
           <p
-            v-if="!selectedDayData"
+            v-for="item in selectedDayHabits"
+            :key="item"
+            class="text-ocean-deep/70 text-sm"
+          >
+            {{ item }}
+          </p>
+
+          <p
+            v-if="!selectedDayData?.log"
             class="text-ocean-deep/50 text-sm"
           >
             Nenhum registro para este dia.
@@ -294,7 +335,7 @@ function startFirstLog() {
           @click="goToLog"
           class="w-full py-3 bg-aqua-calm text-white rounded-2xl font-medium shadow-sm hover:bg-aqua-calm/90 transition-colors duration-200"
         >
-          {{ selectedDayData ? 'Editar Registro' : 'Adicionar Registro' }}
+          {{ selectedDayData?.log ? 'Editar Registro' : 'Adicionar Registro' }}
         </button>
       </div>
     </BottomSheet>

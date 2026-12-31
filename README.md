@@ -34,21 +34,23 @@ O único serviço em nuvem atua como um "despertador cego" para o disparo de not
 
 ### Diário de Registros
 - Salvamento automático a cada interação
-- Chips "Relação Sexual", "Medicação" e "Estou menstruada" com toggle visual
-- Grade de humor com 5 níveis (Feliz, Disposta, Cansada, Triste, Irritada)
+- Flag "Estou menstruada" no topo do diário
+- Seção "Hábitos do dia": água com meta em ml, refeições com kcal, peso e hábitos com flag e observação (medicação, relação sexual, autocuidado e exercício)
+- Grade de humor com 6 níveis (Feliz, Disposta, Indiferente, Cansada, Triste, Irritada)
 - Campo de notas livre com salvamento automático ao sair do campo
 - Seletor de data para registrar dias passados
 
 ### Estatísticas e Gráficos
-- Gráfico de regularidade — duração dos ciclos ao longo do tempo
+- Gráfico de regularidade — duração dos ciclos medida entre inícios consecutivos
+- "Hábitos no ciclo" — oscilação de calorias, água, peso, humor e hábitos por dia do ciclo, com resumo por período (menstruação, meio do ciclo e pré-menstrual)
 - "Onda de Humor" — curva suave que mostra oscilações emocionais durante o ciclo
-- Filtros para visualizar últimos 3 ou 6 ciclos
+- Filtros para visualizar últimos 3 ou 6 ciclos completos
 
 ### Privacidade Total
 - 100% offline-first — dados salvos apenas no IndexedDB local
 - Nunca enviamos dados de ciclo para servidores
 - Notificações push opcionais via Worker "cego" (apenas tokens, sem dados de saúde)
-- Export e import de dados via JSON (você controla seu backup)
+- Export e import de dados via JSON, sem criptografia (você controla seu backup e onde guardá-lo)
 
 ### Configurações
 - Ajuste de duração média do ciclo e menstruação
@@ -213,7 +215,7 @@ mare-app/
 ### LogView — Diário de Registros
 - Seletor de data no topo (aceita query param `?date=YYYY-MM-DD`)
 - Chips toggle: Relação Sexual, Medicação, Estou menstruada
-- Grade de humor com 5 níveis (😊 💪 😴 😢 😤)
+- Grade de humor com 6 níveis (😊 💪 😐 😴 😢 😤)
 - Campo de notas (textarea) com auto-save no blur
 - Salvamento automático com feedback via toast "Salvo na sua maré"
 
